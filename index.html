@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Hoop Havoc: Court Kings - 2 Player Arcade Basketball | Pipygames</title>
+<meta name="description" content="Hoop Havoc: Court Kings is a fast 1v1 arcade basketball game. Dunk, drain threes, steal and block through four 1-minute quarters, play 2 players on one keyboard, conquer a 17-match franchise and a 60-stage skill ladder.">
+
+<!-- ===== Open Graph ===== -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Pipygames">
+<meta property="og:title" content="Hoop Havoc: Court Kings - 2 Player Arcade Basketball">
+<meta property="og:description" content="Fast 1v1 arcade basketball: monster dunks, deep threes, brutal steals and buzzer-beaters. Play solo, franchise, shooting practice or 2 players on one keyboard.">
+<meta property="og:url" content="https://pipygames.com/game/hoop-havoc">
+<meta property="og:image" content="https://pipygames.com/game/hoop-havoc/post.jpg">
+<meta property="og:image:width" content="800">
+<meta property="og:image:height" content="450">
+<!-- ===== Twitter / X Card ===== -->
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Hoop Havoc: Court Kings - 2 Player Arcade Basketball">
+<meta name="twitter:description" content="Monster dunks, deep threes and buzzer-beaters. 1v1 arcade hoops on pipygames.com.">
+<meta name="twitter:image" content="https://pipygames.com/game/hoop-havoc/post.jpg">
+<link id="favicon-link" rel="icon" type="image/png" href="assets/images/favicon.png">
+
+<!-- ===== 配置（全局脚本，参数集中可改） ===== -->
+<script src="config/game.config.js"></script>
+<script src="config/levels.js"></script>
+<script src="config/locales.js"></script>
+<script src="config/domains.config.js"></script>
+<script src="config/ads.config.js"></script>
+
+<!-- ===== 开发版：ES Module + importmap（本地 lib，无 CDN 依赖） ===== -->
+<script type="importmap">
+{
+  "imports": {
+    "three": "./lib/three.module.js"
+  }
+}
+</script>
+
+<link rel="stylesheet" href="src/sdk/sdk-styles.css">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<div id="stage">
+  <canvas id="game-canvas" width="1280" height="720"></canvas>
+
+  <!-- ==================== 游戏内 HUD ==================== -->
+  <div id="hud" class="hidden">
+    <button id="btn-pause" class="hud-btn pause-btn" data-i18n-title="paused" title="Pause"><span>Ⅱ</span></button>
+    <div class="hud-right">
+      <button id="btn-share-hud" class="hud-btn" data-i18n-title="share" title="Share"><span>⤴</span></button>
+      <button id="btn-guide" class="hud-btn guide-btn hidden" data-i18n-title="guideBtn" title="Guide"><span>?</span></button>
+    </div>
+
+    <!-- 移动端触屏按键（桌面隐藏） -->
+    <div id="touch-controls" class="touch-controls">
+      <div class="touch-left">
+        <button class="tbtn" data-vbtn="left" data-player="0">◀</button>
+        <button class="tbtn" data-vbtn="right" data-player="0">▶</button>
+      </div>
+      <div class="touch-right">
+        <button class="tbtn small" data-vbtn="steal" data-player="0">S</button>
+        <button class="tbtn small" data-vbtn="jump" data-player="0">W</button>
+        <button class="tbtn big" data-vbtn="shoot" data-player="0">G</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 开屏加载 ==================== -->
+  <div id="splash" class="screen">
+    <div class="splash-inner">
+      <div class="splash-brand">pipygames<span>.com</span></div>
+      <canvas id="splash-canvas" width="560" height="320"></canvas>
+      <div class="splash-presents" data-i18n="splashPresents">Pipygames presents</div>
+      <div class="splash-hint" data-i18n="splashLoading">Lacing up the sneakers...</div>
+      <div class="splash-tip" data-i18n="splashTip">Arcade basketball · 1v1 · 4 quarters</div>
+    </div>
+  </div>
+
+  <!-- ==================== 主菜单 ==================== -->
+  <div id="menu" class="screen hidden">
+    <div class="menu-wash"></div>
+    <div class="menu-inner">
+      <div class="menu-logo">
+        <img class="menu-crest" src="assets/images/crest.png" alt="">
+        <div class="logo-words">
+          <div class="logo-main" data-i18n="gameTitle">HOOP HAVOC</div>
+          <div class="logo-sub" data-i18n="gameSubtitle">COURT KINGS</div>
+        </div>
+      </div>
+
+      <div class="menu-stats">
+        <span class="stat-chip"><i class="chip-ico coins"></i><em data-i18n="coins">COINS</em><b id="menu-coins">0</b></span>
+        <span class="stat-chip"><em data-i18n="menuRecord">WINS</em><b id="menu-wins">0</b></span>
+        <span class="stat-chip"><em data-i18n="menuLosses">LOSSES</em><b id="menu-losses">0</b></span>
+        <span class="stat-chip"><em data-i18n="menuStreak">BEST STREAK</em><b id="menu-streak">0</b></span>
+        <span class="stat-chip"><em data-i18n="menuLadder">LADDER STAGE</em><b id="menu-ladder">1</b></span>
+        <span class="stat-chip"><em data-i18n="menuChampion">TROPHIES</em><b id="menu-trophies">0</b></span>
+      </div>
+
+      <button id="btn-play" class="btn btn-primary btn-xl" data-i18n="playNow">PLAY NOW</button>
+      <button id="btn-2p" class="btn btn-secondary btn-lg" data-i18n="twoPlayers">2 PLAYERS SAME PC</button>
+      <button id="btn-franchise" class="btn btn-secondary btn-lg" data-i18n="franchise">FRANCHISE MODE</button>
+      <div class="menu-row">
+        <button id="btn-practice" class="btn btn-ghost" data-i18n="practice">SHOOTING PRACTICE</button>
+        <button id="btn-ladder" class="btn btn-ghost" data-i18n="ladder">SKILL LADDER</button>
+      </div>
+      <div class="menu-row">
+        <button id="btn-howto" class="btn btn-ghost" data-i18n="howto">HOW TO PLAY</button>
+        <button id="btn-share" class="btn btn-share" data-i18n="share">SHARE</button>
+      </div>
+      <div class="menu-row small-row">
+        <button id="btn-sound" class="btn btn-ghost btn-sm">SOUND: ON</button>
+        <button id="menu-reset" class="btn btn-ghost btn-sm" data-i18n="resetSave">RESET PROGRESS</button>
+      </div>
+      <div class="menu-footer">
+        <span class="footer-brand">pipygames.com</span>
+        <span class="footer-sep">·</span>
+        <span data-i18n="splashTip">Arcade basketball · 1v1 · 4 quarters</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 选人 ==================== -->
+  <div id="select" class="modal hidden">
+    <div class="panel panel-wide">
+      <h2 class="panel-title" id="select-title" data-i18n="selectPlayer">CHOOSE YOUR BALLER</h2>
+      <div id="roster-grid" class="roster-grid"></div>
+      <button id="select-back" class="btn btn-ghost btn-sm" data-i18n="back">BACK</button>
+    </div>
+  </div>
+
+  <!-- ==================== 暂停 ==================== -->
+  <div id="pause" class="modal hidden">
+    <div class="panel panel-small">
+      <h2 class="panel-title" data-i18n="paused">PAUSED</h2>
+      <button id="pause-resume" class="btn btn-primary btn-lg" data-i18n="resume">RESUME</button>
+      <button id="pause-restart" class="btn btn-secondary btn-lg" data-i18n="restart">RESTART</button>
+      <button id="pause-sound" class="btn btn-secondary btn-lg">SOUND: ON</button>
+      <button id="pause-menu" class="btn btn-ghost btn-lg" data-i18n="quitToMenu">MAIN MENU</button>
+    </div>
+  </div>
+
+  <!-- ==================== 结算 ==================== -->
+  <div id="result" class="modal hidden">
+    <div class="panel panel-mid">
+      <img id="result-trophy" class="result-trophy hidden" src="assets/images/trophy.png" alt="">
+      <h2 class="panel-title win" id="result-title">VICTORY</h2>
+      <div id="result-sub" class="result-sub"></div>
+      <div id="result-score" class="result-score">00 : 00</div>
+      <div class="result-reward"><i class="chip-ico coins"></i><b id="result-reward">+0 COINS</b></div>
+      <div class="result-stats">
+        <span><em data-i18n="fieldGoals">FIELD GOALS</em><b id="result-fg">0</b></span>
+        <span><em data-i18n="steals">STEALS</em><b id="result-steals">0</b></span>
+        <span><em data-i18n="blocks">BLOCKS</em><b id="result-blocks">0</b></span>
+      </div>
+      <button id="result-double" class="btn btn-ad btn-lg hidden" data-i18n="doubleReward">DOUBLE REWARD ▶ AD</button>
+      <button id="result-primary" class="btn btn-primary btn-lg" data-i18n="nextMatch">NEXT MATCH</button>
+      <button id="result-secondary" class="btn btn-secondary btn-lg" data-i18n="rematch">REMATCH</button>
+      <div class="btn-row">
+        <button id="result-menu" class="btn btn-ghost" data-i18n="quitToMenu">MAIN MENU</button>
+        <button id="result-share" class="btn btn-share" data-i18n="share">SHARE</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 玩法说明 ==================== -->
+  <div id="howto" class="modal hidden">
+    <div class="panel panel-small">
+      <h2 class="panel-title" data-i18n="howto">HOW TO PLAY</h2>
+      <div class="howto-body">
+        <div class="howto-row"><span class="howto-num">01</span><span data-i18n="howto1"></span></div>
+        <div class="howto-row"><span class="howto-num">02</span><span data-i18n="howto2"></span></div>
+        <div class="howto-row"><span class="howto-num">03</span><span data-i18n="howto3"></span></div>
+        <div class="howto-row"><span class="howto-num">04</span><span data-i18n="howto4"></span></div>
+        <div class="howto-row"><span class="howto-num">05</span><span data-i18n="howto5"></span></div>
+        <div class="howto-row"><span class="howto-num">06</span><span data-i18n="howto6"></span></div>
+      </div>
+      <button id="howto-close" class="btn btn-primary btn-lg" data-i18n="back">BACK</button>
+    </div>
+  </div>
+
+  <!-- ==================== 分享 ==================== -->
+  <div id="share" class="modal hidden">
+    <div class="panel panel-mid">
+      <h2 class="panel-title" data-i18n="shareTitle">SHARE &amp; CHALLENGE</h2>
+      <div id="share-step1" class="share-step">
+        <label class="share-label" for="share-nick" data-i18n="shareNickname">YOUR NICKNAME</label>
+        <input id="share-nick" class="share-input" maxlength="16" data-i18n-ph="shareNickname" placeholder="YOUR NICKNAME">
+        <div class="share-hint" data-i18n="shareHint">Pick a platform. Your invite text is ready.</div>
+        <button id="share-go" class="btn btn-primary btn-lg" data-i18n="shareGo">GENERATE INVITE</button>
+      </div>
+      <div id="share-step2" class="share-step hidden">
+        <div id="share-invite" class="share-invite"></div>
+        <div class="share-grid-head">
+          <span data-i18n="share">SHARE</span>
+          <button id="share-toggle" class="link-btn" data-i18n="shareCollapse">COLLAPSE</button>
+        </div>
+        <div id="share-platforms" class="share-grid"></div>
+        <button id="share-copy" class="btn btn-secondary btn-sm">🔗 pipygames.com</button>
+        <div id="share-tip" class="share-tip"></div>
+      </div>
+      <button id="share-back" class="btn btn-ghost btn-sm" data-i18n="back">BACK</button>
+    </div>
+  </div>
+
+  <!-- ==================== 技巧天梯（60 关） ==================== -->
+  <div id="ladder" class="modal hidden">
+    <div class="panel panel-wide">
+      <h2 class="panel-title" data-i18n="ladder">SKILL LADDER</h2>
+      <div class="ladder-intro" data-i18n="ladderIntro">60 STAGES. CLEAR THE TARGET TO ADVANCE.</div>
+      <div class="ladder-progress"><span data-i18n="stage">STAGE</span> <b id="ladder-progress">0 / 60</b></div>
+      <div id="ladder-grid" class="ladder-grid"></div>
+      <button id="ladder-back" class="btn btn-ghost btn-sm" data-i18n="back">BACK</button>
+    </div>
+  </div>
+
+  <!-- ==================== 新手引导动画 ==================== -->
+  <div id="tutorial" class="modal tutorial hidden">
+    <div class="tutorial-card">
+      <div class="tut-head">
+        <img class="tut-crest" src="assets/images/crest.png" alt="">
+        <span data-i18n="guideTitle">ROOKIE CAMP</span>
+        <b id="tut-step">1 / 4</b>
+      </div>
+      <div class="tut-stage">
+        <img class="tut-keycap" src="assets/images/keycap.png" alt="">
+        <div id="tut-key" class="tut-key">A  D</div>
+        <img id="tut-hand" class="tut-hand" src="assets/images/hand.png" alt="">
+      </div>
+      <div id="tut-text" class="tut-text">Move with A / D</div>
+      <div class="tut-hint" data-i18n="guideHint">Follow the glowing key, then do it yourself</div>
+      <div class="tut-bar"><i id="tut-bar-fill"></i></div>
+      <button id="tut-skip" class="btn btn-ghost btn-sm" data-i18n="guideSkip">SKIP</button>
+    </div>
+  </div>
+
+  <!-- 轻提示 -->
+  <div id="toast" class="toast hidden"></div>
+  <!-- 域名锁遮罩由 core/domain-guard.js 动态注入 -->
+</div>
+
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
